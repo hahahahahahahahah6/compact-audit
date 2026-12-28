@@ -69,7 +69,7 @@ class CliTests(unittest.TestCase):
         with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as caught:
             main(['--version'])
         self.assertEqual(caught.exception.code, 0)
-        self.assertIn('0.1.0', output.getvalue())
+        self.assertIn('0.2.0', output.getvalue())
 
     def test_help(self):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as caught:
@@ -79,7 +79,7 @@ class CliTests(unittest.TestCase):
     def test_module(self):
         result = subprocess.run([sys.executable, '-m', 'compact_audit', '--version'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)
-        self.assertIn('0.1.0', result.stdout)
+        self.assertIn('0.2.0', result.stdout)
 
     def test_missing_file(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
