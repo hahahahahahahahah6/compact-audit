@@ -1,13 +1,14 @@
 """Command-line interface."""
 import argparse
 import json
+import sys
 from pathlib import Path
 from . import __version__
 from .audit import audit
 from .extract import extract, read_transcript
 
 
-def main(argv=None):
+def main(argv=None, stdin=None):
     parser = argparse.ArgumentParser(prog='compact-audit', description='Offline surface audit of compaction context loss.')
     parser.add_argument('--version', action='version', version='%(prog)s ' + __version__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -17,9 +18,16 @@ def main(argv=None):
     command.add_argument('--json', action='store_true', dest='json_output')
     command.add_argument('--min-severity', choices=('high', 'medium'), default='high')
     args = parser.parse_args(argv)
+    if str(args.transcript) == '-' and str(args.summary) == '-':
+        parser.error('transcript and summary cannot both be stdin (-)')
     try:
-        lines, errors = read_transcript(args.transcript)
-        report = audit(extract(lines, errors), args.summary.read_text(encoding='utf-8'), args.min_severity)
+        stream = sys.stdin if stdin is None else stdin
+        if str(args.transcript) == '-':
+            lines, errors = read_transcript(args.transcript, stream.read())
+        else:
+            lines, errors = read_transcript(args.transcript)
+        summary = stream.read().lstrip('\ufeff') if str(args.summary) == '-' else args.summary.read_text(encoding='utf-8-sig')
+        report = audit(extract(lines, errors), summary, args.min_severity)
     except (OSError, UnicodeError) as exc:
         parser.error(str(exc))
     if args.json_output:
