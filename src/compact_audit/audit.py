@@ -9,20 +9,20 @@ LIMITATION = 'Surface matching only. DROPPED means not found by surface matching
 def audit(extraction, summary, min_severity='high'):
     if min_severity not in ('high', 'medium'):
         raise ValueError('min_severity must be high or medium')
-    normalized = normalize(summary)
-    error_summary = normalize(re.sub(r'\d+', '', summary))
+    normalized = ' ' + normalize(summary) + ' '
+    error_summary = ' ' + normalize(re.sub(r'\d+', '', summary)) + ' '
     totals = {category: {'kept': 0, 'dropped': 0} for category in CATEGORIES}
     dropped = []
     for item in extraction.items:
         target = error_summary if item.category == 'error' else normalized
-        kept = bool(item.key and item.key in target)
+        kept = bool(item.key and (' ' + item.key + ' ') in target)
         if item.category == 'file_edit':
-            kept = kept or bool(item.basename and item.basename in target)
+            kept = kept or bool(item.basename and (' ' + item.basename + ' ') in target)
         totals[item.category]['kept' if kept else 'dropped'] += 1
         if not kept:
             dropped.append(asdict(item))
     severe = any(item['severity'] == 'HIGH' or min_severity == 'medium' for item in dropped)
-    exit_code = 2 if extraction.parse_errors or severe else (1 if dropped else 0)
+    exit_code = 2 if extraction.parse_errors or severe else (1 if dropped or extraction.truncated else 0)
     return {
         'totals': totals, 'total_items': len(extraction.items),
         'kept': len(extraction.items) - len(dropped), 'dropped_count': len(dropped),
